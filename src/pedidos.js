@@ -62,8 +62,9 @@ export function renderizarPedidos() {
                 <div><strong>Ganancia:</strong> <span style="color:${colorGanancia}; font-weight:bold;">Q${ganancia.toFixed(2)}</span></div>
             </div>
 
-            <div style="display:flex; justify-content:flex-end; gap: 5px; margin-top: 10px;">
+            <div style="display:flex; justify-content:flex-end; gap: 5px; margin-top: 10px; flex-wrap: wrap;">
                 <button class="btn-edit-small btn-editar-pedido" data-id="${p.id}" style="padding: 6px 12px; font-size: 0.8rem;">✏️ Editar</button>
+                <button class="btn-edit-small btn-duplicar-pedido" data-id="${p.id}" style="padding: 6px 12px; font-size: 0.8rem;">📋 Duplicar</button>
                 <button class="btn-export-small btn-exportar-unico" data-id="${p.id}">📤 Exportar</button>
                 <button class="btn-delete-small btn-eliminar-pedido" data-id="${p.id}" style="padding: 6px 12px; font-size: 0.8rem;">🗑️ Eliminar</button>
             </div>
@@ -114,6 +115,45 @@ export function initPedidos() {
             document.getElementById('btn-nuevo-pedido').classList.add('hidden');
             document.querySelector('#creador-pedido h3').textContent = 'Editar Pedido';
             document.getElementById('btn-guardar-pedido').textContent = '💾 Actualizar Pedido';
+
+            actualizarVistaPedidoActual();
+            actualizarSelectMaterialesPedido();
+        }
+
+        // --- DUPLICAR PEDIDO (Ahora SÍ está dentro del addEventListener) ---
+        if (e.target.classList.contains('btn-duplicar-pedido')) {
+            const p = pedidos.find(x => x.id === id);
+            if (!p) return;
+
+            // Nos aseguramos de estar en modo "Nuevo Pedido", NO en modo edición
+            indexPedidoEditando = null;
+            itemsOriginalesEdicion = null;
+
+            // Copiamos los items para no modificar el pedido original
+            pedidoActual = JSON.parse(JSON.stringify(p.items));
+
+            // Verificamos si hay stock suficiente para los materiales copiados
+            const sinStock = [];
+            pedidoActual.forEach(item => {
+                const mat = materiales.find(m => m.id === item.idMaterial);
+                if (!mat || mat.stock < item.cantidad) {
+                    sinStock.push(item.nombre);
+                }
+            });
+
+            if (sinStock.length > 0) {
+                alert(`Atención: No hay suficiente stock actual para: ${sinStock.join(', ')}. Ajusta las cantidades antes de guardar.`);
+            }
+
+            // Prellenamos los campos con el sufijo "(Copia)"
+            document.getElementById('ped-cliente').value = `${p.cliente} (Copia)`;
+            document.getElementById('ped-precio-venta').value = p.precioVenta || '';
+
+            // Abrimos el formulario listo para editar y guardar como nuevo
+            document.getElementById('creador-pedido').classList.remove('hidden');
+            document.getElementById('btn-nuevo-pedido').classList.add('hidden');
+            document.querySelector('#creador-pedido h3').textContent = 'Duplicar / Nuevo Pedido';
+            document.getElementById('btn-guardar-pedido').textContent = '💾 Guardar Nuevo Pedido';
 
             actualizarVistaPedidoActual();
             actualizarSelectMaterialesPedido();
